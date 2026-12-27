@@ -1,6 +1,9 @@
 import { BlogPosts } from 'app/components/posts'
 import Experience from './components/experience'
+import { HeartLogo } from './components/heart-logo'
+import MarathonCountdown from './components/marathon-countdown'
 import { RunRoute } from './components/run-route'
+import { SoundLink } from './components/sound-link'
 import { getLatestActivity } from './about/routes'
 import { getCachedRunFromBlob } from 'lib/activity-blob'
 
@@ -36,7 +39,22 @@ export default async function Page() {
 					<br />
 					In my spare time I enjoy running, hacking on projects and
 					travelling.
+					<br />
+					<br />
+					I'm currently training for the 2027 Brighton Marathon. I'm
+					running the race to raise money for the{' '}
+					<span className='whitespace-nowrap'>
+						<HeartLogo /> British
+					</span>{' '}
+					Heart Foundation. You can support by{' '}
+					<SoundLink
+						className='text-neutral-900 underline decoration-neutral-400 decoration-[0.1em] underline-offset-2 transition-colors hover:decoration-current dark:text-neutral-100 dark:decoration-neutral-600'
+						href='https://2027brightonmarathonweekend.enthuse.com/pf/baran'>
+						donating through my fundraising page
+					</SoundLink>
+					.
 				</p>
+				<MarathonCountdown />
 				<RunRoute run={run} />
 				<Experience />
 			</div>
