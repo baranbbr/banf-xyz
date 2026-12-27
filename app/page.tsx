@@ -1,6 +1,6 @@
 import { BlogPosts } from 'app/components/posts'
 import Experience from './components/experience'
-import { RunCard } from './components/run-card'
+import { RunRoute } from './components/run-route'
 import { getLatestActivity } from './about/routes'
 import { getCachedRunFromBlob } from 'lib/activity-blob'
 
@@ -8,8 +8,11 @@ import { getCachedRunFromBlob } from 'lib/activity-blob'
 export const revalidate = false
 
 async function getRun() {
-	const cachedRun = await getCachedRunFromBlob()
-	if (cachedRun) return cachedRun
+	// Local dev always fetches live, so it doesn't depend on the cron having run.
+	if (process.env.NODE_ENV !== 'development') {
+		const cachedRun = await getCachedRunFromBlob()
+		if (cachedRun) return cachedRun
+	}
 
 	try {
 		return await getLatestActivity()
@@ -34,7 +37,7 @@ export default async function Page() {
 					In my spare time I enjoy running, hacking on projects and
 					travelling.
 				</p>
-				<RunCard run={run} />
+				<RunRoute run={run} />
 				<Experience />
 			</div>
 			<div className='my-8'>
