@@ -1,6 +1,9 @@
+import { createRoute, type Route } from 'lib/route'
+
 const API_KEY = process.env.INTERVALS_ICU_API_KEY
 const ATHLETE_ID = process.env.INTERVALS_ICU_ATHLETE_ID ?? 'i691810'
 const OLDEST_DATE = '2020-01-01'
+const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun']
 
 export interface RunData {
 	name: string
@@ -9,6 +12,8 @@ export interface RunData {
 	date: string
 	link: string
 	pace: string
+	// Missing on runs cached before routes were added.
+	route?: Route | null
 }
 
 interface IntervalsIcuActivity {
@@ -19,6 +24,12 @@ interface IntervalsIcuActivity {
 	moving_time?: number
 	start_date?: string
 	start_date_local?: string
+}
+
+interface IntervalsIcuStream {
+	type: string
+	data?: (number | null)[]
+	data2?: (number | null)[]
 }
 
 function assertEnv(name: string, value?: string): string {
@@ -49,7 +60,36 @@ function formatDuration(timeInSeconds = 0): string {
 	return new Date(timeInSeconds * 1000).toISOString().substring(11, 19)
 }
 
-function normalizeActivity(activity: IntervalsIcuActivity): RunData {
+async function getRoute(activityId: string): Promise<Route | null> {
+	try {
+		const response = await fetch(
+			`https://intervals.icu/api/v1/activity/${activityId}/streams.json?types=latlng`,
+			{
+				headers: { Authorization: getAuthHeader() },
+				cache: 'no-store',
+			},
+		)
+		if (!response.ok) {
+			throw new Error(`Unable to fetch route (${response.status})`)
+		}
+
+		const streams = (await response.json()) as IntervalsIcuStream[]
+		// Latitudes are in `data`, longitudes in `data2`.
+		const latlng = streams.find((stream) => stream.type === 'latlng')
+		if (!latlng?.data || !latlng.data2) return null
+
+		return createRoute(latlng.data, latlng.data2)
+	} catch (error) {
+		// The run is still worth showing without its route.
+		console.error('Failed to load route:', error)
+		return null
+	}
+}
+
+function normalizeActivity(
+	activity: IntervalsIcuActivity,
+	route: Route | null,
+): RunData {
 	const startedAt = activity.start_date_local ?? activity.start_date
 
 	if (!startedAt) {
@@ -68,13 +108,14 @@ function normalizeActivity(activity: IntervalsIcuActivity): RunData {
 			year: 'numeric',
 		}),
 		link: `https://intervals.icu/activities/${activity.id}`,
+		route,
 	}
 }
 
 export async function getLatestActivity(): Promise<RunData> {
 	const params = new URLSearchParams({
 		oldest: OLDEST_DATE,
-		limit: '1',
+		limit: '10',
 		fields: [
 			'id',
 			'name',
@@ -95,15 +136,19 @@ export async function getLatestActivity(): Promise<RunData> {
 	)
 
 	if (!response.ok) {
-		throw new Error(`Unable to fetch Intervals.icu activities (${response.status})`)
+		throw new Error(
+			`Unable to fetch Intervals.icu activities (${response.status})`,
+		)
 	}
 
 	const activities = (await response.json()) as IntervalsIcuActivity[]
-	const latestActivity = activities?.[0]
+	const latestActivity = activities?.find((activity) =>
+		RUN_TYPES.includes(activity.type ?? ''),
+	)
 
 	if (!latestActivity) {
-		throw new Error('No Intervals.icu activities returned for athlete')
+		throw new Error('No recent Intervals.icu runs returned for athlete')
 	}
 
-	return normalizeActivity(latestActivity)
+	return normalizeActivity(latestActivity, await getRoute(latestActivity.id))
 }

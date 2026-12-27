@@ -1,3 +1,6 @@
+import { SoundLink } from './sound-link'
+import { SoundSwitch } from './sound-switch'
+
 function ArrowIcon() {
 	return (
 		<svg
@@ -19,34 +22,31 @@ export default function Links() {
 		<section className='mb-6'>
 			<ul className='font-sm mt-6 flex space-y-2 text-neutral-600 space-x-4 md:space-y-0 dark:text-neutral-300'>
 				<li>
-					<a
+					<SoundLink
 						className='flex items-center transition-all hover:text-neutral-800 dark:hover:text-neutral-100'
-						rel='noopener noreferrer'
-						target='_blank'
 						href='/rss'>
 						<ArrowIcon />
 						<p className='ml-2 h-7'>rss</p>
-					</a>
+					</SoundLink>
 				</li>
 				<li>
-					<a
+					<SoundLink
 						className='flex items-center transition-all hover:text-neutral-800 dark:hover:text-neutral-100'
-						rel='noopener noreferrer'
-						target='_blank'
 						href='https://github.com/baranbbr/banf-xyz'>
 						<ArrowIcon />
 						<p className='ml-2 h-7'>github</p>
-					</a>
+					</SoundLink>
 				</li>
 				<li>
-					<a
+					<SoundLink
 						className='flex items-center transition-all hover:text-neutral-800 dark:hover:text-neutral-100'
-						rel='noopener noreferrer'
-						target='_blank'
 						href='https://x.com/____baran'>
 						<ArrowIcon />
 						<p className='ml-2 h-7'>x.com</p>
-					</a>
+					</SoundLink>
+				</li>
+				<li className='ml-auto'>
+					<SoundSwitch />
 				</li>
 			</ul>
 		</section>
