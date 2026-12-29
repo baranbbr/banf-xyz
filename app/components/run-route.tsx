@@ -45,7 +45,6 @@ function Stat({
 export function RunRoute({ run }: { run: RunData | null }) {
 	if (!run) return null
 
-	const date = run.date.replace(/, \d{4}$/, '')
 	const time = run.time.replace(/^00:/, '')
 	const label = `Map of my latest run: ${run.name}`
 
@@ -60,7 +59,7 @@ export function RunRoute({ run }: { run: RunData | null }) {
 						<h2 className='text-lg font-medium tracking-tight'>
 							{run.name}
 						</h2>
-						<p className='text-sm text-neutral-500'>{date}</p>
+						<p className='text-sm text-neutral-500'>{run.date}</p>
 					</div>
 					<dl className='grid grid-cols-2 gap-x-8 gap-y-4 sm:flex'>
 						<Stat icon={ICONS.distance} label='Distance'>
@@ -96,7 +95,7 @@ export function RunRoute({ run }: { run: RunData | null }) {
 		<figure className='my-12'>
 			{run.route && <RunMap route={run.route} label={label} />}
 			<figcaption className='text-sm tabular-nums text-neutral-600 dark:text-neutral-400'>
-				{run.name}, {date}. {run.distance} km in {time} ({run.pace}{' '}
+				{run.name}, {run.date}. {run.distance} km in {time} ({run.pace}{' '}
 				min/km).
 			</figcaption>
 		</figure>

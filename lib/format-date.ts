@@ -1,13 +1,20 @@
-/** Formats a date like "Sunday, Apr 4, 2027". */
+/** Formats a date like "Sunday 4 April 2027". */
 export function formatDate(
 	date: number | string,
 	options?: { timeZone: string },
 ): string {
-	return new Date(date).toLocaleDateString('en-US', {
+	const value = new Date(date)
+	// Formatted apart, because browsers disagree on a comma after the weekday.
+	const weekday = value.toLocaleDateString('en-GB', {
 		weekday: 'long',
-		month: 'short',
+		...options,
+	})
+	const day = value.toLocaleDateString('en-GB', {
 		day: 'numeric',
+		month: 'long',
 		year: 'numeric',
 		...options,
 	})
+
+	return `${weekday} ${day}`
 }
