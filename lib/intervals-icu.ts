@@ -1,3 +1,4 @@
+import { formatDate } from 'lib/format-date'
 import { createTrack, type Route, type RunSample } from 'lib/route'
 
 const API_KEY = process.env.INTERVALS_ICU_API_KEY
@@ -135,12 +136,7 @@ function normalizeActivity(
 		distance: ((activity.distance ?? 0) / 1000).toFixed(2),
 		time: formatDuration(activity.moving_time),
 		pace: calculatePace(activity.distance, activity.moving_time),
-		date: new Date(startedAt).toLocaleDateString('en-US', {
-			weekday: 'long',
-			month: 'short',
-			day: 'numeric',
-			year: 'numeric',
-		}),
+		date: formatDate(startedAt),
 		link: `https://intervals.icu/activities/${activity.id}`,
 		route: track?.route ?? null,
 		samples: track?.samples ?? null,

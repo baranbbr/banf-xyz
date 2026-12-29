@@ -1,6 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
+import { formatDate } from 'lib/format-date'
 
 const RACE_DAY = Date.UTC(2027, 3, 4)
 const DAY_MS = 86_400_000
@@ -28,8 +29,8 @@ export default function MarathonCountdown() {
 					: `${daysLeft ?? 0} ${daysLeft === 1 ? 'day' : 'days'}`}
 			</p>
 			<p className='mt-1 text-sm text-neutral-600 dark:text-neutral-400'>
-				{daysLeft === 0 ? 'at' : 'until'} the Brighton Marathon, 4 April
-				2027
+				{daysLeft === 0 ? 'at' : 'until'} the Brighton Marathon -{' '}
+				{formatDate(RACE_DAY, { timeZone: 'UTC' })}
 			</p>
 		</div>
 	)
