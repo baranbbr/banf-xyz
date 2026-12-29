@@ -1,8 +1,16 @@
-import { createRoute, type Route } from 'lib/route'
+import { createTrack, type Route, type RunSample } from 'lib/route'
 
 const API_KEY = process.env.INTERVALS_ICU_API_KEY
 const ATHLETE_ID = process.env.INTERVALS_ICU_ATHLETE_ID ?? 'i691810'
 const OLDEST_DATE = '2020-01-01'
+const STREAM_TYPES = [
+	'latlng',
+	'distance',
+	'heartrate',
+	'altitude',
+	'fixed_altitude',
+	'velocity_smooth',
+]
 const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun']
 
 export interface RunData {
@@ -14,6 +22,10 @@ export interface RunData {
 	pace: string
 	// Missing on runs cached before routes were added.
 	route?: Route | null
+	// Missing on runs cached before the chart was added, or without a sensor.
+	samples?: RunSample[] | null
+	averageHeartRate?: number | null
+	elevationGain?: number | null
 }
 
 interface IntervalsIcuActivity {
@@ -24,6 +36,9 @@ interface IntervalsIcuActivity {
 	moving_time?: number
 	start_date?: string
 	start_date_local?: string
+	average_heartrate?: number | null
+	total_elevation_gain?: number | null
+	icu_hr_zones?: number[] | null
 }
 
 interface IntervalsIcuStream {
@@ -60,35 +75,54 @@ function formatDuration(timeInSeconds = 0): string {
 	return new Date(timeInSeconds * 1000).toISOString().substring(11, 19)
 }
 
-async function getRoute(activityId: string): Promise<Route | null> {
+type Track = ReturnType<typeof createTrack>
+
+async function getTrack({
+	id,
+	icu_hr_zones,
+}: IntervalsIcuActivity): Promise<Track> {
 	try {
 		const response = await fetch(
-			`https://intervals.icu/api/v1/activity/${activityId}/streams.json?types=latlng`,
+			`https://intervals.icu/api/v1/activity/${id}/streams.json?types=${STREAM_TYPES.join(',')}`,
 			{
 				headers: { Authorization: getAuthHeader() },
 				cache: 'no-store',
 			},
 		)
 		if (!response.ok) {
-			throw new Error(`Unable to fetch route (${response.status})`)
+			throw new Error(`Unable to fetch streams (${response.status})`)
 		}
 
 		const streams = (await response.json()) as IntervalsIcuStream[]
+		const getStream = (type: string) =>
+			streams.find((stream) => stream.type === type)
 		// Latitudes are in `data`, longitudes in `data2`.
-		const latlng = streams.find((stream) => stream.type === 'latlng')
+		const latlng = getStream('latlng')
 		if (!latlng?.data || !latlng.data2) return null
 
-		return createRoute(latlng.data, latlng.data2)
+		return createTrack(
+			{
+				latitudes: latlng.data,
+				longitudes: latlng.data2,
+				distance: getStream('distance')?.data,
+				heartRate: getStream('heartrate')?.data,
+				// Corrected against map data, unlike the watch's own altitude.
+				altitude: (getStream('fixed_altitude') ?? getStream('altitude'))
+					?.data,
+				speed: getStream('velocity_smooth')?.data,
+			},
+			icu_hr_zones ?? [],
+		)
 	} catch (error) {
 		// The run is still worth showing without its route.
-		console.error('Failed to load route:', error)
+		console.error('Failed to load track:', error)
 		return null
 	}
 }
 
 function normalizeActivity(
 	activity: IntervalsIcuActivity,
-	route: Route | null,
+	track: Track,
 ): RunData {
 	const startedAt = activity.start_date_local ?? activity.start_date
 
@@ -108,7 +142,10 @@ function normalizeActivity(
 			year: 'numeric',
 		}),
 		link: `https://intervals.icu/activities/${activity.id}`,
-		route,
+		route: track?.route ?? null,
+		samples: track?.samples ?? null,
+		averageHeartRate: activity.average_heartrate ?? null,
+		elevationGain: activity.total_elevation_gain ?? null,
 	}
 }
 
@@ -124,6 +161,9 @@ export async function getLatestActivity(): Promise<RunData> {
 			'moving_time',
 			'start_date',
 			'start_date_local',
+			'average_heartrate',
+			'total_elevation_gain',
+			'icu_hr_zones',
 		].join(','),
 	})
 
@@ -150,5 +190,5 @@ export async function getLatestActivity(): Promise<RunData> {
 		throw new Error('No recent Intervals.icu runs returned for athlete')
 	}
 
-	return normalizeActivity(latestActivity, await getRoute(latestActivity.id))
+	return normalizeActivity(latestActivity, await getTrack(latestActivity))
 }
